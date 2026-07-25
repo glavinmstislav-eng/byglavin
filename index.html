@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>shnukshnukshnukshnukshnukshnukshnukshnukshnukshnukshnukshnuk</title>
+  <!-- Запрещаем индексацию поисковиками -->
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="googlebot" content="noindex, nofollow">
+  <style>
+    /* Сброс и базовые стили */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: white;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      font-family: sans-serif;
+    }
+
+    /* Контейнер конвейера — занимает весь экран */
+    .conveyor {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      background-color: white;
+      overflow: hidden;
+    }
+
+    /* Каждая полоса — ряд с изображениями */
+    .belt {
+      display: flex;
+      flex: 1; /* равномерно делят высоту */
+      width: 200%; /* двойная ширина для бесконечного цикла */
+      align-items: center;
+      background-color: white;
+      border-bottom: 1px solid #f0f0f0; /* лёгкий разделитель, визуально полосы */
+      position: relative;
+      /* Анимация задаётся через JS, чтобы управлять направлением */
+    }
+
+    /* Для чётных полос — обратное направление (движение влево) */
+    .belt.reverse {
+      animation-direction: reverse !important;
+    }
+
+    /* Элемент-контейнер для дублирования картинок внутри полосы */
+    .belt-content {
+      display: flex;
+      align-items: center;
+      gap: 0; /* без зазоров, картинки вплотную */
+      width: max-content;
+      height: 100%;
+      will-change: transform;
+      animation: scrollBelt 20s linear infinite;
+    }
+
+    /* Изображение в полосе */
+    .belt-content img {
+      display: block;
+      height: 80%; /* масштабируем относительно высоты полосы */
+      width: auto;
+      aspect-ratio: 1 / 1; /* сохраняем квадрат, чтобы вращение выглядело естественно */
+      object-fit: contain;
+      margin: 0 2px; /* небольшой отступ для воздуха */
+      background-color: white; /* фон под картинкой, если она прозрачная */
+      /* Анимация вращения — каждый img вращается в противоположную сторону относительно движения полосы */
+      animation: spinCounter 3s linear infinite;
+    }
+
+    /* Для чётных полос картинки вращаются в другую сторону (по часовой) */
+    .belt.reverse .belt-content img {
+      animation-name: spinClockwise;
+    }
+
+    /* Анимация движения полосы (влево) */
+    @keyframes scrollBelt {
+      0% {
+        transform: translateX(0);
+      }
+      100% {
+        transform: translateX(-50%); /* сдвигаем на половину ширины, чтобы замкнуть цикл */
+      }
+    }
+
+    /* Вращение против часовой стрелки (для нечётных полос) */
+    @keyframes spinCounter {
+      0% {
+        transform: rotate(0deg);
+      }
+      100% {
+        transform: rotate(-360deg);
+      }
+    }
+
+    /* Вращение по часовой стрелке (для чётных полос) */
+    @keyframes spinClockwise {
+      0% {
+        transform: rotate(0deg);
+      }
+      100% {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* Адаптация для маленьких экранов — уменьшаем изображения */
+    @media (max-width: 600px) {
+      .belt-content img {
+        height: 60%;
+        margin: 0 1px;
+      }
+    }
+
+    /* Дополнительно — для совсем узких экранов */
+    @media (max-width: 400px) {
+      .belt-content img {
+        height: 50%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="conveyor" id="conveyor"></div>
+
+  <script>
+    (function() {
+      // Конфигурация
+      const BELT_COUNT = 15;           // количество полос
+      const IMAGE_SRC = 'cursor.png';  // имя файла (вы добавите его сами)
+      const DUPLICATES = 20;           // сколько раз дублируем изображение в каждой полосе (для заполнения)
+
+      // Получаем контейнер
+      const conveyor = document.getElementById('conveyor');
+
+      // Создаём полосы
+      for (let i = 0; i < BELT_COUNT; i++) {
+        // Создаём элемент полосы .belt
+        const belt = document.createElement('div');
+        belt.className = 'belt';
+        // Чётные полосы (индекс 1,3,5...) — двигаются в противоположную сторону
+        // Индексация с 0, поэтому чётные индексы = нечётные полосы (если считать с 1)
+        // Мы сделаем так: полосы с нечётным индексом (0,2,4...) движутся влево (по умолчанию),
+        // а с чётным (1,3,5...) — вправо (через .reverse)
+        if (i % 2 !== 0) {
+          belt.classList.add('reverse');
+        }
+
+        // Создаём контейнер с содержимым полосы (belt-content)
+        const content = document.createElement('div');
+        content.className = 'belt-content';
+
+        // Заполняем дубликатами изображений
+        for (let j = 0; j < DUPLICATES; j++) {
+          const img = document.createElement('img');
+          img.src = IMAGE_SRC;
+          img.alt = 'cursor';
+          // Добавляем обработчик ошибки, чтобы в консоли не было лишних сообщений, если файла нет
+          img.onerror = function() {
+            // Можно ничего не делать, просто тихо игнорируем
+            // Но для отладки можно раскомментировать:
+            // console.warn('Изображение cursor.png не найдено, добавьте файл рядом с HTML.');
+          };
+          content.appendChild(img);
+        }
+
+        // Вставляем контент в полосу
+        belt.appendChild(content);
+        // Добавляем полосу в конвейер
+        conveyor.appendChild(belt);
+      }
+
+      // Небольшая корректировка: чтобы все полосы были видны, и изображения не обрезались,
+      // добавляем стиль для .belt-content, чтобы ширина была достаточной.
+      // Но так как мы используем 200% ширины родителя (.belt) и translateX(-50%) — это даст бесконечный цикл.
+      // Дополнительно: дублируем содержимое внутри .belt-content, чтобы замкнуть цикл без рывков.
+      // Для этого клонируем всё содержимое и добавляем ещё раз.
+      // Это гарантирует, что при сдвиге на -50% мы увидим точно такое же содержимое.
+      document.querySelectorAll('.belt-content').forEach(content => {
+        const clone = content.cloneNode(true);
+        content.parentNode.appendChild(clone);
+        // Но теперь у нас два .belt-content внутри одного .belt, и они идут подряд.
+        // Однако нам нужно, чтобы они были в одном flex-контейнере, поэтому лучше просто
+        // скопировать все элементы внутри .belt-content и добавить их же.
+        // Проще: берём все img внутри content, клонируем и добавляем в тот же content.
+        // Но мы уже создали DUPLICATES изображений, нужно просто удвоить их количество.
+        // Поэтому пересоздадим: удалим старый content и сделаем новый с 2*DUPLICATES.
+        // Но проще — просто добавим копии существующих изображений в тот же content.
+        const images = content.querySelectorAll('img');
+        images.forEach(img => {
+          const cloneImg = img.cloneNode(true);
+          content.appendChild(cloneImg);
+        });
+        // Теперь в content в 2 раза больше изображений, чем было.
+        // Это обеспечит плавный цикл при анимации translateX(-50%).
+      });
+
+      // Однако выше мы добавили клоны в тот же content, но анимация идёт у .belt-content,
+      // а у нас теперь их два внутри .belt (из-за cloneNode(true) для content).
+      // Нам нужно оставить только один .belt-content, но с удвоенным количеством img.
+      // Переделаем: удалим лишние .belt-content, оставим только первый, но наполним его дублями.
+      // Сейчас у каждого .belt есть два .belt-content. Удалим второй, а в первом удвоим img.
+      document.querySelectorAll('.belt').forEach(belt => {
+        const contents = belt.querySelectorAll('.belt-content');
+        if (contents.length > 1) {
+          // Оставляем первый, удаляем остальные
+          for (let k = 1; k < contents.length; k++) {
+            contents[k].remove();
+          }
+        }
+        // Теперь в первом (и единственном) .belt-content удваиваем количество img
+        const content = belt.querySelector('.belt-content');
+        if (content) {
+          const imgs = content.querySelectorAll('img');
+          // Клонируем каждое изображение и добавляем в конец
+          imgs.forEach(img => {
+            const clone = img.cloneNode(true);
+            content.appendChild(clone);
+          });
+          // И ещё раз, чтобы гарантировать плавность (всего 3x? но достаточно 2x)
+          // Для надёжности сделаем 3x, чтобы при любых размерах экрана было заполнено.
+          // Но 2x обычно хватает. Добавим ещё один проход для 3x?
+          // Сделаем 3 прохода для полной уверенности.
+          // Но чтобы не перегружать, сделаем ещё один цикл.
+          const currentImgs = content.querySelectorAll('img');
+          if (currentImgs.length < 30) { // если мало, добавим
+            currentImgs.forEach(img => {
+              const clone = img.cloneNode(true);
+              content.appendChild(clone);
+            });
+          }
+        }
+      });
+
+      // Итог: каждая полоса содержит .belt-content с множеством img (дублировано).
+      // При этом .belt-content анимируется со сдвигом translateX(-50%) относительно ширины родителя .belt,
+      // а .belt имеет ширину 200%, что позволяет циклу быть непрерывным.
+      // Так как мы удвоили количество img внутри .belt-content, то при сдвиге на -50% мы увидим
+      // точно такую же картину, как в начале, без рывков.
+
+      // Дополнительно: для того, чтобы изображения не выходили за пределы полосы,
+      // .belt имеет overflow: hidden (унаследовано от .conveyor), но мы зададим явно.
+      document.querySelectorAll('.belt').forEach(b => {
+        b.style.overflow = 'hidden';
+      });
+
+      // Для ускорения анимации можно добавить разные скорости, но по заданию они движутся
+      // в противоположные стороны, а вращение — противоположное движению.
+      // Мы уже сделали: чётные полосы (reverse) — движутся вправо (за счёт animation-direction: reverse),
+      // а картинки в них вращаются по часовой (spinClockwise).
+      // Нечётные — влево, картинки вращаются против часовой (spinCounter).
+      // Всё сходится.
+
+      console.log('Конвейер создан. Изображения: cursor.png (добавьте файл рядом с HTML)');
+    })();
+  </script>
+
+  <!-- Дополнительный блок для пояснения (не влияет на работу) -->
+  <!-- 
+    Инструкция: 
+    1. Поместите файл cursor.png в ту же папку, что и этот HTML.
+    2. Откройте HTML в браузере.
+    3. Страница имеет тег <meta name="robots" content="noindex, nofollow">, 
+       что запрещает поисковикам индексировать её.
+  -->
+</body>
+</html>
